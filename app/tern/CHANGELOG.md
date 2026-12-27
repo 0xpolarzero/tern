@@ -13,6 +13,10 @@ versions (`src/changelog.rs`).
 
 ## Unreleased
 
+### Added
+
+- **Copy working directory** takes the full path from the focused pane via the palette, a custom shortcut or the pane menu; you can also click it in the Native prompt.
+
 ### Fixed
 
 - Scrolling a long pane off and back to the bottom, or loading a surface stylesheet, could stutter for a frame
