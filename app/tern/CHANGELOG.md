@@ -40,6 +40,7 @@ versions (`src/changelog.rs`).
 - Failed commands could appear as successful in shells using WezTerm or Ghostty shell integration
 - `tern ls` and `tern inspect` could show open Canvas, Carly, Disassembler, Files, and GitHub blocks as gone or unnamed
 - Command lenses could miss commands run with environment assignments after `sudo`
+- Capitalized light theme names in omp's `config.yml` could select the wrong theme
 
 #### omp & agent chats
 

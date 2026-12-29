@@ -1313,8 +1313,9 @@ fn choice(yaml: &str, themes: &[Theme]) -> Option<Choice> {
 	if let Some(name) = theme.as_str() {
 		let dark = themes
 			.iter()
-			.find(|t| t.name == name)
-			.is_none_or(|t| t.dark);
+			.position(|t| t.name == name)
+			.or_else(|| named(themes, name))
+			.is_none_or(|i| themes[i].dark);
 		let name = Some(name.to_owned());
 		return Some(if dark {
 			Choice { dark: name, light: None }
@@ -2364,6 +2365,23 @@ mod tests {
 		// The old flat setting fills its own appearance's slot.
 		let flat = choice("theme: light-arctic\n", &themes.list);
 		assert_eq!(flat, Some(Choice { dark: None, light: Some(String::from("light-arctic")) }));
+		themes.omp = choice("theme: LIGHT-ARCTIC\n", &themes.list).expect("yaml");
+		assert_eq!(chosen(&themes, false), "light-arctic");
+		// An exact name match keeps its appearance when a case-variant look of
+		// the opposite appearance sorts earlier in the catalog.
+		let dir = tempfile::tempdir().expect("tempdir");
+		let tern = dir.path().join("tern");
+		std::fs::create_dir(&tern).expect("tern dir");
+		std::fs::write(tern.join("Titanium.css"), ":root { color-scheme: light }").expect("write");
+		let loaded = Themes::load_from(Dirs { tern: Some(tern), ..omp(dir.path()) });
+		assert_eq!(
+			choice("theme: titanium\n", &loaded.list),
+			Some(Choice { dark: Some(String::from("titanium")), light: None })
+		);
+		assert_eq!(
+			choice("theme: Titanium\n", &loaded.list),
+			Some(Choice { dark: None, light: Some(String::from("Titanium")) })
+		);
 	}
 
 	#[test]
