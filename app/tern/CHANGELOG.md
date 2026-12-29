@@ -39,6 +39,7 @@ versions (`src/changelog.rs`).
 - A malformed TIFF image could crash Tern by running it out of memory
 - Failed commands could appear as successful in shells using WezTerm or Ghostty shell integration
 - `tern ls` and `tern inspect` could show open Canvas, Carly, Disassembler, Files, and GitHub blocks as gone or unnamed
+- Command lenses could miss commands run with environment assignments after `sudo`
 
 #### omp & agent chats
 

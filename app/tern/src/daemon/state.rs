@@ -2723,6 +2723,7 @@ mod tests {
 			"cursor.cmd .",
 			"zed.exe .",
 			"emacsclient.exe",
+			"sudo TERM=xterm-256color nvim /etc/hosts",
 			"kubectl apply -f x.yaml",
 			"brew upgrade",
 			"claude; rm -rf x",

@@ -215,6 +215,12 @@ mod tests {
 	}
 
 	#[test]
+	fn sudo_with_a_kubeconfig_opens_the_kubernetes_lens() {
+		let line = "sudo KUBECONFIG=/etc/kubernetes/admin.conf kubectl get pods";
+		assert_eq!(opens(&Registry::new(&[]), line).as_deref(), Some("k8s.get"));
+	}
+
+	#[test]
 	fn a_lens_turned_off_leaves_its_commands_plain_in_every_clone() {
 		let registry = Registry::new(&[String::from("git.log")]);
 		let screen = registry.clone();
