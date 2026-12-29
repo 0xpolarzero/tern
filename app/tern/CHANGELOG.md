@@ -37,6 +37,7 @@ versions (`src/changelog.rs`).
 
 - Scrolling a long pane off and back to the bottom, or loading a surface stylesheet, could stutter for a frame
 - A malformed TIFF image could crash Tern by running it out of memory
+- Failed commands could appear as successful in shells using WezTerm or Ghostty shell integration
 
 #### omp & agent chats
 

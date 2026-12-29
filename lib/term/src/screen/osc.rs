@@ -637,6 +637,7 @@ impl Screen {
 			b'D' => {
 				self.shell.prompt_input = None;
 				let status = params
+					.and_then(|params| params.split(|&b| b == b';').next())
 					.and_then(|params| std::str::from_utf8(params).ok())
 					.and_then(|params| params.parse::<i32>().ok())
 					.unwrap_or(0);
@@ -1394,6 +1395,20 @@ mod tests {
 		assert!(screen.at_shell_prompt());
 		screen.feed(b"ls\r\n\x1b]133;C\x07");
 		assert!(!screen.at_shell_prompt());
+	}
+
+	#[test]
+	fn osc133_reads_exit_status_before_options() {
+		let mut screen = Screen::new(10, 4);
+		for (end, exit_status) in
+			[("\x1b]133;D;1;aid=42\x07", 1), ("\x1b]133;D;;aid=42\x07", 0), ("\x1b]133;D;2\x07", 2)]
+		{
+			osc(&mut screen, "\x1b]133;C;\x07");
+			screen.take_events();
+			osc(&mut screen, end);
+			assert_eq!(screen.last_exit_status(), exit_status);
+			assert_eq!(screen.take_events(), vec![Event::CommandFinished { exit_status }]);
+		}
 	}
 
 	#[test]
