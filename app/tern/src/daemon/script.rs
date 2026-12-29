@@ -349,6 +349,12 @@ pub struct Block {
 	/// The daemon has its terminal (false: a browser, file or process
 	/// block, or one whose program is gone).
 	pub live:           bool,
+	/// A terminal or plugin whose daemon pane is missing.
+	#[serde(skip)]
+	pub(super) gone:    bool,
+	/// Display name from the saved block, separate from its selectable title.
+	#[serde(skip)]
+	name:               Option<String>,
 	/// Where it floats, when it is a picture in picture.
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub pip:            Option<Floating>,
@@ -420,13 +426,16 @@ impl Block {
 		if let Some(process) = &self.profile {
 			return format!("{} of {process}", crate::session::profiler::TITLE);
 		}
+		if self.carly {
+			return String::from(crate::session::carly::TITLE);
+		}
 		if self.chooser {
 			return String::from(crate::session::chooser::TITLE);
 		}
 		if self.workplane {
 			return String::from(crate::session::workplane::TITLE);
 		}
-		basename(&self.program)
+		self.name.clone().unwrap_or_else(|| basename(&self.program))
 	}
 }
 
@@ -948,6 +957,16 @@ impl Script {
 			end_on_success: saved.is_some_and(|p| p.end_on_success),
 			focused: focus == Some(id),
 			live: info.is_some(),
+			gone: info.is_none() && saved.is_none_or(|p| p.is_terminal() || p.plugin.is_some()),
+			name: saved.and_then(|p| {
+				p.disasm
+					.as_ref()
+					.map(|b| b.name())
+					.or_else(|| p.explorer.as_ref().map(|b| b.name()))
+					.or_else(|| p.github.as_ref().map(|b| b.name()))
+					.or_else(|| p.plugin.as_ref().map(|b| b.title.as_str()))
+					.map(str::to_owned)
+			}),
 			pip: pip.map(Floating::from),
 		}
 	}

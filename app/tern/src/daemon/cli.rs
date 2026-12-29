@@ -2012,19 +2012,7 @@ fn block_line(block: &Block, detail: bool) -> String {
 	if block.end_on_success {
 		line.push_str(&stencil_i18n::tr!("daemon.cli.end_success"));
 	}
-	if !block.live
-		&& block.browser.is_none()
-		&& block.file.is_none()
-		&& !block.procs
-		&& block.git.is_none()
-		&& block.sqlite.is_none()
-		&& block.notebook.is_none()
-		&& block.board.is_none()
-		&& block.screen.is_none()
-		&& block.profile.is_none()
-		&& !block.chooser
-		&& !block.workplane
-	{
+	if block.gone {
 		line.push_str(&stencil_i18n::tr!("daemon.cli.gone"));
 	}
 	line

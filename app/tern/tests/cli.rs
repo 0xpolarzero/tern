@@ -212,6 +212,61 @@ impl Drop for Feed {
 }
 
 #[test]
+fn listings_name_saved_blocks_and_mark_only_missing_daemon_panes_gone() {
+	let d = daemon("labels");
+	let (window, welcome) = connect(&d.socket);
+	let session = welcome.ids;
+	let target = json!({"page": "pulls", "repo": {"owner": "example", "name": "project"}});
+	let cases = [
+		(json!({"canvas": {"canvas": "canvas:0123456789abcdef0123456789abcdef"}}), "Canvas", false),
+		(json!({"carly": true}), "Carly", false),
+		(json!({"disasm": {"path": "/tmp/MyBinary"}}), "MyBinary", false),
+		(json!({"explorer": {"dir": "/tmp/MyProject"}}), "MyProject", false),
+		(json!({"github": {"target": target}}), "Pull requests", false),
+		(json!({"github": {"target": target, "title": "Open PRs"}}), "Open PRs", false),
+		(json!({"plugin": {"kind": "demo.clock", "title": "Clock", "icon": "clock"}}), "Clock", true),
+		(json!({"command": "vim"}), "vim", true),
+	];
+	let mut tabs = Vec::new();
+	let mut panes = Vec::new();
+	for (i, (fields, ..)) in cases.iter().enumerate() {
+		let tab = session + 1 + 2 * i as u64;
+		let id = tab + 1;
+		tabs.push(json!({
+			"id": tab, "space": session, "name": null, "root": {"Leaf": id},
+			"focus": id, "zoomed": false,
+		}));
+		let mut pane = fields.clone();
+		pane["id"] = json!(id);
+		pane["cwd"] = json!("/tmp");
+		panes.push(pane);
+	}
+	window.publish(
+		json!({
+			"spaces": [{"id": session, "name": "work"}], "space": session,
+			"tabs": tabs, "active": session + 1, "panes": panes, "recent": [],
+		})
+		.to_string(),
+	);
+	window.inspect().expect("the daemon answers");
+
+	tern::i18n::init_locale(&Settings::saved_language());
+	let missing = tern::i18n::t("daemon.cli.gone");
+	for command in ["ls", "inspect"] {
+		let listing = ok(&d.socket, &[command]);
+		for (pane, (_, label, gone)) in panes.iter().zip(&cases) {
+			let id = pane["id"].to_string();
+			let line = listing
+				.lines()
+				.find(|line| line.split_whitespace().next() == Some(id.as_str()))
+				.unwrap_or_else(|| panic!("no block {id} in {listing}"));
+			assert_eq!(line.trim_start().split("  ").nth(1), Some(*label), "{line}");
+			assert_eq!(line.ends_with(missing.as_ref()), *gone, "{line}");
+		}
+	}
+}
+
+#[test]
 fn commands_edit_the_structure_every_window_follows_and_drive_blocks() {
 	let d = daemon("drive");
 	let (window, welcome) = connect(&d.socket);
