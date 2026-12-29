@@ -57,7 +57,7 @@ pub struct Command<'a> {
 	pub program: String,
 	/// Its arguments, unquoted, redirections removed.
 	pub args:    Vec<String>,
-	/// Leading `VAR=value` assignments and those given to `env`.
+	/// Leading `VAR=value` assignments and those given to `env` or `sudo`.
 	pub env:     Vec<(String, String)>,
 	/// The shell's working directory, when known.
 	pub cwd:     Option<&'a Path>,
@@ -78,7 +78,7 @@ impl<'a> Command<'a> {
 		let words = Lexer::new(run.line, true).words()?;
 		let texts: Vec<&str> = words.iter().map(|w| w.text.as_str()).collect();
 		let mut env = Vec::new();
-		let at = program_index(&texts, |word| {
+		let at = program_index(&texts, true, |word| {
 			if let Some((k, v)) = assignment(word) {
 				env.push((k.to_owned(), v.to_owned()));
 			}
@@ -219,7 +219,7 @@ pub fn words(line: &str) -> Vec<String> {
 		*first = unglyph(first).to_owned();
 	}
 	let texts: Vec<&str> = words.iter().map(String::as_str).collect();
-	let at = program_index(&texts, |_| {});
+	let at = program_index(&texts, false, |_| {});
 	words.into_iter().skip(at).collect()
 }
 
@@ -293,7 +293,9 @@ fn matches_flag(arg: &str, flag: &str) -> bool {
 /// Index of the program word in `words`: leading assignments (reported to
 /// `assign`) and wrappers with their options skipped. A wrapper with nothing
 /// after it (`env`, `sudo -l`) is the program itself.
-fn program_index(words: &[&str], mut assign: impl FnMut(&str)) -> usize {
+/// Only the strict lens parser looks past `sudo` assignments. The daemon
+/// uses the tolerant program name to decide which commands it can restart.
+fn program_index(words: &[&str], strict: bool, mut assign: impl FnMut(&str)) -> usize {
 	let mut i = 0;
 	while let Some(&word) = words.get(i).filter(|w| assignment(w).is_some()) {
 		assign(word);
@@ -317,7 +319,7 @@ fn program_index(words: &[&str], mut assign: impl FnMut(&str)) -> usize {
 			}
 			if is_option(word) {
 				i += if valued.contains(&word) { 2 } else { 1 };
-			} else if name == "env" && assignment(word).is_some() {
+			} else if (name == "env" || (strict && name == "sudo")) && assignment(word).is_some() {
 				assign(word);
 				i += 1;
 			} else if name == "pipx" && word == "run" {
@@ -739,6 +741,23 @@ mod tests {
 		assert_eq!(args("npx -p typescript tsc --noEmit").0, "tsc");
 		assert_eq!(args("pipx run black .").0, "black");
 		assert_eq!(args("uvx --from ruff ruff check").1, ["check"]);
+	}
+
+	#[test]
+	fn sudo_assignments_belong_to_the_wrapped_command() {
+		for line in ["sudo FOO=1 ls -l", "sudo -u root FOO=1 ls -l"] {
+			let cmd = parse(line).unwrap();
+			assert_eq!(cmd.program, "ls");
+			assert_eq!(cmd.args, ["-l"]);
+			assert_eq!(cmd.env, [("FOO".to_owned(), "1".to_owned())]);
+		}
+		let cmd = parse("sudo FOO=1 BAR='two words' ls -l").unwrap();
+		assert_eq!(cmd.program, "ls");
+		assert_eq!(cmd.args, ["-l"]);
+		assert_eq!(cmd.env, [
+			("FOO".to_owned(), "1".to_owned()),
+			("BAR".to_owned(), "two words".to_owned()),
+		]);
 	}
 
 	#[test]

@@ -37,12 +37,20 @@ versions (`src/changelog.rs`).
 
 - Scrolling a long pane off and back to the bottom, or loading a surface stylesheet, could stutter for a frame
 - A malformed TIFF image could crash Tern by running it out of memory
+- Failed commands could appear as successful in shells using WezTerm or Ghostty shell integration
+- `tern ls` and `tern inspect` could show open Canvas, Carly, Disassembler, Files, and GitHub blocks as gone or unnamed
+- Command lenses could miss commands run with environment assignments after `sudo`
+- Capitalized light theme names in omp's `config.yml` could select the wrong theme
 
 #### omp & agent chats
 
 - Long agent chats could freeze or drop frames while receiving large updates or running with Clawdi open
 - Text just typed in omp's composer disappeared for a moment after an arrow key, a paste or a word delete while omp was busy
 - Code blocks in your own messages showed dark or light squares behind their top corners in the Reader chat style
+
+#### Tabs
+
+- Moving a tab's last block to another session could make the original session reopen on its first tab
 
 #### Plugins
 

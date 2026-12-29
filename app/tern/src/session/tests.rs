@@ -841,6 +841,37 @@ fn focusing_a_pane_switches_to_its_tab_and_seeing_it_clears_its_alert() {
 }
 
 #[test]
+fn moving_the_last_tab_to_another_session_remembers_the_previous_tab() {
+	let mut s = session();
+	let home = s.space;
+	s.new_tab();
+	let b = s.focus_id().expect("second pane");
+	s.new_tab();
+	let c = s.focus_id().expect("third pane");
+	let other = s.new_space(None);
+	let destination = s.nav.active;
+	s.switch_space(home);
+	assert_eq!(s.focus_id(), Some(c));
+
+	assert!(s.move_pane_to_tab(c, destination));
+	s.focus(c);
+	assert_eq!(s.space, other);
+	s.switch_space(home);
+	assert_eq!(s.focus_id(), Some(b));
+}
+
+#[test]
+fn moving_the_last_tabs_only_pane_keeps_an_active_tab_before_refocus() {
+	let mut s = session();
+	let first = s.tabs[0].id;
+	s.new_tab();
+	let moved = s.focus_id().expect("second pane");
+	assert!(s.move_pane_to_tab(moved, 0));
+	assert!(s.nav.active < s.tabs.len());
+	assert_eq!(s.tab().map(|tab| tab.id), Some(first));
+}
+
+#[test]
 fn moving_a_tabs_only_pane_into_another_tab_closes_the_empty_tab() {
 	let mut s = session();
 	let first = s.focus_id().expect("a pane");
