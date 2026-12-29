@@ -3797,14 +3797,7 @@ impl Session {
 		// Focus on the pane or on a PiP traveling with it leaves the tab.
 		let focus_leaves = tab.focus == pane || carried.iter().any(|p| p.pane == tab.focus);
 		if tab.root == Node::Leaf(pane) {
-			let gone = self.tabs.remove(at);
-			self
-				.plugin
-				.events
-				.push(crate::plugins::Event::TabClosed { tab: gone.id });
-			if self.nav.active > at {
-				self.nav.active -= 1;
-			}
+			self.remove_tab(at);
 			return carried;
 		}
 		let previous = tab.root.cycle(pane, -1);

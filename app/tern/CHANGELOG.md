@@ -46,6 +46,10 @@ versions (`src/changelog.rs`).
 - Text just typed in omp's composer disappeared for a moment after an arrow key, a paste or a word delete while omp was busy
 - Code blocks in your own messages showed dark or light squares behind their top corners in the Reader chat style
 
+#### Tabs
+
+- Moving a tab's last block to another session could make the original session reopen on its first tab
+
 #### Plugins
 
 - Overlapping `tern.secrets.set` calls for one name could fail or store a mix of both values when the system keychain was unavailable
